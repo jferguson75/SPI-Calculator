@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPI/SV Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Montserrat Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles for clean UI */
+        body {
+            font-family: 'Montserrat', sans-serif; /* Updated font */
+            background-color: #f7f9fb;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .card {
+            max-width: 500px;
+            width: 100%;
+            background-color: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+        }
+        input[type="number"] {
+            border: 1px solid #d1d5db;
+            padding: 10px;
+            border-radius: 6px;
+            width: 100%;
+            transition: border-color 0.2s;
+        }
+        input[type="number"]:focus {
+            border-color: #3b82f6;
+            outline: none;
+            box-shadow: 0 0 0 1px #3b82f6;
+        }
+        .result-box {
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <!-- Updated Title Color -->
+    <h1 class="text-3xl font-bold text-center mb-6 text-[#174A40]">Schedule Performance Tracker</h1>
+    <p class="text-sm text-gray-500 mb-6 text-center">Input Planned Value (PV) and Earned Value (EV) to calculate schedule performance.</p>
+
+    <!-- Planned Value Input -->
+    <div class="mb-4">
+        <label for="pv" class="block text-sm font-medium text-gray-700 mb-1">1. Planned Value (PV)</label>
+        <input type="number" id="pv" placeholder="e.g., 50000" min="0" oninput="calculateEVM()">
+        <p class="text-xs text-gray-400 mt-1">Budgeted cost for the work scheduled to be completed.</p>
+    </div>
+
+    <!-- Earned Value Input -->
+    <div class="mb-6">
+        <label for="ev" class="block text-sm font-medium text-gray-700 mb-1">2. Earned Value (EV)</label>
+        <input type="number" id="ev" placeholder="e.g., 45000" min="0" oninput="calculateEVM()">
+        <p class="text-xs text-gray-400 mt-1">Budgeted cost of the work actually completed.</p>
+    </div>
+
+    <!-- Schedule Variance (SV) Result -->
+    <div class="bg-indigo-50 border-l-4 border-indigo-500 text-indigo-800 p-4 rounded-lg mb-4">
+        <div class="font-semibold text-lg">Schedule Variance (SV):</div>
+        <div id="svResult" class="text-2xl font-bold mt-1">$0.00</div>
+    </div>
+
+    <!-- Schedule Performance Index (SPI) Result -->
+    <div class="bg-green-50 border-l-4 border-green-500 text-green-800 p-4 rounded-lg">
+        <div class="font-semibold text-lg">Schedule Performance Index (SPI):</div>
+        <!-- Updated SPI Result Color -->
+        <div id="spiResult" class="text-2xl font-bold mt-1 text-[#174A40]">N/A</div>
+    </div>
+
+    <!-- Status Message Box -->
+    <div id="statusMessage" class="result-box mt-6 p-4 hidden transition duration-300 ease-in-out">
+        <!-- Dynamic message content will be inserted here -->
+    </div>
+
+</div>
+
+<script>
+    // Define the project's critical SPI threshold from the Schedule Management Plan
+    const SPI_THRESHOLD = 0.95; 
+
+    /**
+     * Calculates Schedule Variance (SV) and Schedule Performance Index (SPI)
+     * using the Earned Value Management formulas.
+     */
+    function calculateEVM() {
+        const pvInput = document.getElementById('pv').value;
+        const evInput = document.getElementById('ev').value;
+        const svDisplay = document.getElementById('svResult');
+        const spiDisplay = document.getElementById('spiResult');
+        const statusMessage = document.getElementById('statusMessage');
+
+        // Reset displays and message if inputs are empty or invalid
+        if (pvInput === "" || evInput === "") {
+            svDisplay.textContent = '$0.00';
+            spiDisplay.textContent = 'N/A';
+            statusMessage.classList.add('hidden');
+            // Ensure the initial SPI text color is maintained
+            spiDisplay.classList.remove('text-red-800', 'text-yellow-800', 'text-green-800', 'text-indigo-800'); 
+            spiDisplay.classList.add('text-[#174A40]');
+            return;
+        }
+
+        const PV = parseFloat(pvInput);
+        const EV = parseFloat(evInput);
+
+        // Calculate SV: SV = EV - PV
+        const SV = EV - PV;
+        // Calculate SPI: SPI = EV / PV. Handle division by zero.
+        const SPI = PV !== 0 ? EV / PV : 0;
+
+        // Display Results
+        svDisplay.textContent = `$${SV.toFixed(2).toLocaleString()}`;
+        spiDisplay.textContent = SPI.toFixed(3);
+
+        // Determine Status and Display Message
+        let messageText = '';
+        let messageClass = '';
+        let isHidden = false;
+
+        // Ensure the SPI result text color remains the requested custom color
+        spiDisplay.classList.remove('text-red-800', 'text-yellow-800', 'text-green-800', 'text-indigo-800'); 
+        spiDisplay.classList.add('text-[#174A40]');
+
+        if (SPI >= 1.0) {
+            // Ahead of schedule
+            messageText = `**Status: Ahead of Schedule.** Your SPI (${SPI.toFixed(3)}) is greater than 1.0. Great work!`;
+            messageClass = 'bg-green-100 text-green-800 border-green-600';
+        } else if (SPI >= SPI_THRESHOLD && SPI < 1.0) {
+            // Slightly behind, but within acceptable tolerance
+            messageText = `**Status: Slightly Behind.** Your SPI (${SPI.toFixed(3)}) is below 1.0 but remains above the ${SPI_THRESHOLD} threshold. Maintain focus!`;
+            messageClass = 'bg-yellow-100 text-yellow-800 border-yellow-600';
+        } else if (SPI < SPI_THRESHOLD) {
+            // Breach of threshold, requires escalation
+            messageText = `🚨 **ALERT: SPI Threshold Breached!** Your SPI (${SPI.toFixed(3)}) is below the ${SPI_THRESHOLD} threshold. Per the Schedule Management Plan, the Project Manager must **escalate to the Program Manager** and propose corrective action.`;
+            messageClass = 'bg-red-100 text-red-800 border-red-600';
+        } else {
+            // PV is 0 or other edge cases
+            isHidden = true;
+        }
+
+        if (isHidden) {
+            statusMessage.classList.add('hidden');
+        } else {
+            statusMessage.innerHTML = messageText;
+            statusMessage.className = `result-box mt-6 p-4 border-l-4 font-medium transition duration-300 ease-in-out ${messageClass}`;
+            statusMessage.classList.remove('hidden');
+        }
+    }
+
+    // Run calculation on load for any pre-filled values (though inputs are currently empty)
+    window.onload = calculateEVM;
+</script>
+
+</body>
+</html>
